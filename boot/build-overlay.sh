@@ -74,6 +74,9 @@ cp linux-$KVER/drivers/i2c/busses/i2c-designware-core.ko     $MODDIR/
 cp linux-$KVER/drivers/i2c/busses/i2c-designware-platform.ko $MODDIR/
 sync
 
+# point syslinux at the new overlay now, so one restart is enough
+[ -f $UGP/assert-boot.sh ] && bash $UGP/assert-boot.sh || true
+
 echo "== DONE =="
 echo "overlay:  $(ls -la $UGP/panel/overlay/$KV/bzroot-wakefix)"
 echo "touch:    $(ls $UGP/panel/modules/$KV/)"

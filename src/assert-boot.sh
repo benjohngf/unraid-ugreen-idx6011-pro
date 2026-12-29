@@ -51,7 +51,8 @@ fi
 # break boot); plain initrd=/bzroot otherwise (panel dark, boots fine).
 CFG=/boot/syslinux/syslinux.cfg
 if [ -f "$CFG" ]; then
-  if [ -f /boot/bzroot-wakefix ]; then WANT='initrd=/bzroot,/bzroot-wakefix'
+  # an overlay left from before an Unraid upgrade holds the old kernel's files
+  if grep -qaF "lib/modules/$(uname -r)/" /boot/bzroot-wakefix 2>/dev/null; then WANT='initrd=/bzroot,/bzroot-wakefix'
   else                                 WANT='initrd=/bzroot'; fi
   # tolerate CRLF and keep every other kernel parameter on the append line
   NEW=$(mktemp /tmp/assert-boot-syslinux.XXXXXX 2>/dev/null); CHANGED=0

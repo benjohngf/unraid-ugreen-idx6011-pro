@@ -40,12 +40,14 @@ const config = (append, eol) => [
   '  append initrd=/bzroot unraidsafemode',
 ].join(eol) + eol;
 
-function run(before, overlayStaged) {
+const KERNEL = execFileSync('uname', ['-r'], { encoding: 'utf8' }).trim();
+
+function run(before, overlayStaged, kernel = KERNEL) {
   const root = mkdtempSync(join(tmpdir(), 'assert-boot-'));
   try {
     mkdirSync(join(root, 'boot/syslinux'), { recursive: true });
     writeFileSync(join(root, 'boot/syslinux/syslinux.cfg'), before);
-    if (overlayStaged) writeFileSync(join(root, 'boot/bzroot-wakefix'), '');
+    if (overlayStaged) writeFileSync(join(root, 'boot/bzroot-wakefix'), `lib/modules/${kernel}/kernel`);
     const rooted = section.replace(/(?<=[\s='"])\/boot\//g, `${root}/boot/`);
     execFileSync('bash', ['-c', rooted], { stdio: 'ignore' });
     return readFileSync(join(root, 'boot/syslinux/syslinux.cfg'), 'utf8');
@@ -76,6 +78,10 @@ check('CRLF config with a plain initrd gets the overlay initrd',
 check('overlay removed: back to the plain initrd, pcie_aspm=off kept',
   run(config(`pcie_aspm=off ${WAKE}`, '\n'), false),
   config('pcie_aspm=off initrd=/bzroot', '\n'));
+
+check('overlay built for another kernel is not chained',
+  run(config(WAKE, '\n'), true, '0.0.0-other'),
+  config('initrd=/bzroot', '\n'));
 
 const done = config(`pcie_aspm=off ${WAKE}`, '\r\n');
 check('a config that is already right is left byte for byte alone', run(done, true), done);
